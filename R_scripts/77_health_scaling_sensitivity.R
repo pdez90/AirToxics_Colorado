@@ -3,7 +3,7 @@
 #     (SI Section S7.4; companion to 74_health_hazard_screening.R)
 #
 # WHY THIS EXISTS. S7 screens six pollutants against IRIS chronic RfCs using
-# UNSCALED block concentrations, while Section 3.3's benzene cancer-risk
+# UNSCALED block concentrations, while Section 3.2's benzene cancer-risk
 # comparison uses concentrations scaled to 24-h equivalence by the La Casa
 # bin-weighted factors (script 17 / SI S4.3). The mismatch is not an oversight:
 # La Casa measures only benzene, toluene and C8 aromatics, so no La Casa factor

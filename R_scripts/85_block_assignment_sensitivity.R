@@ -1,6 +1,6 @@
 # ==============================================================
 # 85_block_assignment_sensitivity.R
-# Manuscript section 3.8 and SI S4.5 state that block assignment is sensitive
+# Manuscript section 3.7 and SI S4.5 state that block assignment is sensitive
 # to position at the metre scale, because the laboratories drive on roads and
 # roads are census-block boundaries. This script measures it on the same
 # observations and join as 58_bootstrap_blocks.R / 18 (background-corrected

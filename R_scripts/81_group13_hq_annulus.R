@@ -2,7 +2,7 @@
 # 81_group13_hq_annulus.R
 # Group 13 lies near the CDPHE mobile-laboratory headquarters, whose 300 m
 # surround is excluded (03_checks_flags.R, section 3c). Manuscript section
-# 3.4.2 quotes two geometric facts and one diagnostic for it:
+# 3.4 quotes two geometric facts and one diagnostic for it:
 #   - the distance from the Group 13 centroid to the headquarters and the
 #     bearing from the group to the headquarters;
 #   - among retained measurements, the fraction above each pollutant's campaign

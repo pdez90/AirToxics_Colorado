@@ -106,7 +106,7 @@ GROUPS <- list(
                        # SI S5: positional uncertainty of the 5-s H2S / 2-s HCN bin values
                        # against the 100 m radius (TABLE_bin_location_error.csv). ~30 s.
                        "80_bin_location_error.R",
-                       # MS 3.4.2: Group 13 distance and bearing to the CDPHE headquarters and the
+                       # MS 3.4: Group 13 distance and bearing to the CDPHE headquarters and the
                        # 300-400 / 400-500 m annulus exceedance rates (TABLE_group13_hq_annulus.csv). ~20 s.
                        "81_group13_hq_annulus.R")),
   # methane: manuscript section 3.6 and SI S8. M06's figure is SI Figure S8.2.
@@ -128,7 +128,7 @@ GROUPS <- list(
                        # SI S6.4/S6.8: receptor-height and plume-bearing checks
                        # (WWTP_H2S_receptor_height_check.csv, WWTP_H2S_plume_bearing_check.csv);
                        # needs 46's TABLE_min_detectable_rate_plumes.csv and TRI_subset.csv (G).
-                       # MS 3.6/3.8: HRRR vs station wind agreement (TABLE_wind_source_agreement.csv),
+                       # MS 3.5/3.7: HRRR vs station wind agreement (TABLE_wind_source_agreement.csv),
                        # read by P11 for its summary line, so it runs first.
                        "86_wind_source_agreement.R",
                        "../rerun_pipeline/plume_scripts/P11_plume_geometry_checks.R")),
@@ -164,8 +164,8 @@ GROUPS <- list(
            scripts = c("45_mdl_sensitivity.R", "50_below_mdl_maps.R",
                        "51_cat_emu_comparison.R", "56_hms_smoke_days.R",
                        "57_monthly_stability.R", "62_seasonal_patterns.R")),
-  # the exact-minute mobile-vs-La Casa comparison (n, Pearson r, RMSE, ODR at 100 m and 500 m; SI S9.1), FinalFig/lacasa_mobile_exact_minute_metrics_100m_500m.csv.
-  Y = list(desc = "Section 3.2 La Casa vs mobile exact-minute comparison (100 m / 500 m)",
+  # the exact-minute mobile-vs-La Casa comparison (n, Pearson r, RMSE, ODR at 100 m and 500 m; SI S2.3), FinalFig/lacasa_mobile_exact_minute_metrics_100m_500m.csv.
+  Y = list(desc = "SI S2.3 La Casa vs mobile exact-minute comparison (100 m / 500 m)",
            pre = character(0),
            scripts = "39_la_casa.R"),
   # manuscript Figure 3 (six-panel source-probability maps), script 26.
@@ -185,7 +185,7 @@ GROUPS <- list(
   # Numbers quoted in the text that no figure script writes: SI S1.4 delivery
   # spacing (raw monthly CSVs), SI S4.1.1 background sign changes, MS 2.3 wind-
   # station distances. ~2 min.
-  TX = list(desc = "Text diagnostics (SI S1.4, S4.1.1, S4.5; MS 2.3, 3.8)",
+  TX = list(desc = "Text diagnostics (SI S1.4, S4.1.1, S4.5; MS 2.3, 3.7)",
             pre = character(0),
             scripts = c("83_delivery_spacing_stats.R", "82_background_sign_changes.R",
                         "84_wind_station_distance.R", "85_block_assignment_sensitivity.R"))

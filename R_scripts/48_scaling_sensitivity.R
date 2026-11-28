@@ -150,7 +150,7 @@ for (poll in c("benzene", "toluene", "xylene")) {
     A_binweighted = round(sA, 3), B_window = round(sB, 3),
     C_hour_only = round(sC, 3), D_median = round(sD, 3), E_none = 1)
   # unrounded factors for the risk propagation, so that the baseline row reproduces
-  # the section 3.3 risk range exactly (rounding s first moved 0.1655 to 0.166)
+  # the section 3.2 risk range exactly (rounding s first moved 0.1655 to 0.166)
   factors_raw[[poll]] <- data.table(pollutant = poll, A_binweighted = sA, B_window = sB,
                                     C_hour_only = sC, D_median = sD, E_none = 1)
   message(sprintf("%-8s A=%.3f  B=%.3f  C=%.3f  D=%.3f", poll, sA, sB, sC, sD))

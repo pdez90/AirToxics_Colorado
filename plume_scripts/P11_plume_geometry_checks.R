@@ -80,7 +80,7 @@ cat(sprintf("\n  source separation %.0f-%.0f deg; off-axis to WWTP %.0f-%.0f deg
 .wd_med <- if (file.exists(.wa)) sprintf("%.0f", fread(.wa)$median_wd_difference_deg) else "(run 86 first)"
 cat("  Read: the +-10 deg acceptance window (P07) selects plumes aligned with the WWTP; at these\n",
     sprintf(" separations, and with HRRR and station wind directions differing by a median of %s deg\n", .wd_med),
-    " (section 3.8), the same geometry is consistent with the refinery. It does not discriminate.\n")
+    " (section 3.7), the same geometry is consistent with the refinery. It does not discriminate.\n")
 
 # ---- (b) receptor height ---------------------------------------------------
 # P08's vertical term (image sources to VERT_N_IMAGES, well-mixed closed form).

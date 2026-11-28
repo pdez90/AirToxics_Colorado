@@ -117,9 +117,8 @@ if (length(risk_objs)) {
   }
 } else {
   diag_msg("  [ACTION] risk objects not auto-detected in workspace; check the printed output")
-  diag_msg("           of 20_census_block_level_health_risks.R above and compare to:")
-  diag_msg("           0.183-0.650 (mobile), 0.077-0.275 (AirToxScreen), ratio 2.4x.")
+  diag_msg("           of 20_census_block_level_health_risks.R above and compare to the expected values.")
 }
-diag_msg("  Any change here propagates to: Abstract, Section 3.3, Discussion, and the response letter (R2.2).")
+diag_msg("  Any change here propagates to the Abstract, section 3.2 and the Discussion.")
 
 diag_msg("\nR04 complete.")

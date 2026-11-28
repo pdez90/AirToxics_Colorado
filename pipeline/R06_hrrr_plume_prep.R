@@ -125,5 +125,4 @@ if (file.exists(stab_file)) {
   diag_rdata_rows("mobile_hrrr_windfromwwtf_stability_filtered.RData", "res_sub")
 } else diag_msg("  [WARN] stability-filtered file not found: ", stab_file)
 
-diag_msg("\nR06 complete. This stability distribution is also what the response to")
-diag_msg("Reviewer 2 comment 5 (plume touchdown regimes) will cite.")
+diag_msg("\nR06 complete.")

@@ -49,7 +49,7 @@ n_clusters <- uniqueN(hs$cluster[hs$cluster > 0])
 noise_pct <- 100 * mean(hs$cluster == 0)
 diag_msg(sprintf("  DBSCAN(eps=100 m, minPts=5): %d clusters | %.1f%% noise points",
                  n_clusters, noise_pct))
-diag_msg("  (toxics analogue: 2,763 initial clusters across the six pollutants, section 2.5.3.2)")
+diag_msg("  (toxics analogue: 2,763 initial clusters across the six pollutants, section 2.5)")
 
 # ----------------------------------------------------------------
 # 3) Persistence: >10% of high events AND >10% of high-event days

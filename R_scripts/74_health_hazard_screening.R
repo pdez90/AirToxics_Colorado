@@ -1,7 +1,7 @@
 # ==============================================================
 # 74  Screening-level cumulative noncancer hazard assessment  (SI Section S7)
 #
-# Extends the manuscript's benzene cancer-risk analysis (Section 3.3) to a
+# Extends the manuscript's benzene cancer-risk analysis (Section 3.2) to a
 # screening-level, cumulative NONCANCER hazard assessment for the six measured
 # pollutants, following the hazard-quotient / hazard-index framework used for
 # fenceline-community mobile data by Chiger et al. 2025 (Environ. Health
@@ -12,7 +12,7 @@
 # 500 m grid-CELL analysis of the same question (background-corrected s*
 # columns, median-of-daily-medians primary, >=10 visit-days), run by
 # MAKE_FIGURES group T. THIS script is the census-BLOCK analysis quoted in SI
-# Section S7 (population-weighted, same exposure surface as the Section 3.3
+# Section S7 (population-weighted, same exposure surface as the Section 3.2
 # cancer-risk comparison); S7.3 cites the cell analysis as the sensitivity
 # check. The two agree on every qualitative conclusion.
 #

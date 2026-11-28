@@ -295,7 +295,7 @@ base_map <- function() leaflet() |> add_basemaps() |>
 #   37 candidates / 4 retained ....... paper section 3.5, SI S6.3 (Fig. S6.1)
 #   858 t/yr on traverse means ....... SI S6.5.2
 #   Qmin 358-701 t/yr, peak/MDL ...... SI S6.6
-#   scenario means 420-2,223 t/yr .... SI S9.5, SI S6.5.2
+#   scenario means 420-2,223 t/yr .... SI S6.5.2
 #   10-15 transects for a mean ....... SI S6.4
 #   HRRR vs station wind direction ... paper section 3.7 (median 27 deg, p95 128 deg)
 #   refinery bearing 2-17 deg ......... paper section 3.5, SI S6.8 (P11)
@@ -380,7 +380,7 @@ EMIS_CAVEAT <- local({
           (paper section 3.5, SI S6.8, Table S6.2).")),
     tags$div(style = "margin-top:8px",
       "Structured sensitivity scenarios place the four-intercept mean anywhere
-       between 420 and 2,223 metric tons/yr (SI S9.5, S6.5.2). The four values are
+       between 420 and 2,223 metric tons/yr (SI S6.5.2). The four values are
        single-traverse realizations, not facility emission rates, and they are not
        comparable with permitted or reported annual emissions (SI S6.7). They are
        best read as motivating targeted follow-up measurement nearer the fence

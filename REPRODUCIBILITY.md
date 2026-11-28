@@ -59,9 +59,9 @@ alone does not write the tables and figures; `MAKE_FIGURES.R` does.
 | Figures S5.1-S5.3 | `27_hotspot_sensitivity_sensitivity.R` | L |
 | Figures S5.4 / S5.5 | `35_hotspot_figure_2.R` | H |
 | Figures S5.6 / S5.8 / S5.9, positional uncertainty | `47` / `52` / `60` / `80_bin_location_error.R` | P |
-| MS 3.4.2 Group 13 headquarters diagnostic | `81_group13_hq_annulus.R` | P |
-| SI S1.4 delivery spacing / S4.1.1 background sign changes / MS 2.3 wind-station distances and fallback / MS 3.8, SI S4.5 block-assignment sensitivity | `83` / `82` / `84` / `85` | TX |
-| MS 3.6, 3.8, SI S6.8 HRRR vs station wind agreement | `86_wind_source_agreement.R` | V |
+| MS 3.4 Group 13 headquarters diagnostic | `81_group13_hq_annulus.R` | P |
+| SI S1.4 delivery spacing / S4.1.1 background sign changes / MS 2.3 wind-station distances and fallback / MS 3.7, SI S4.5 block-assignment sensitivity | `83` / `82` / `84` / `85` | TX |
+| MS 3.5, 3.7, SI S6.2, S6.8 HRRR vs station wind agreement | `86_wind_source_agreement.R` | V |
 | Figures S6.1 / S6.2 / S6.5, Table S6.2 inputs | `P07` / `P07` / `P08` | R07 |
 | Figures S6.3 / S6.4 / S6.6, Table S6.2 detection limits | `P09` / `P10` / `46_min_detectable_rate.R` | V |
 | S6.4 receptor height, S6.8 bearings | `P11_plume_geometry_checks.R` | V |

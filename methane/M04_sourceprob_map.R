@@ -1,7 +1,7 @@
 # ==============================================================
 # M04_sourceprob_map.R
 # Methane source-probability surface, mirroring manuscript
-# Section 2.5.3.1 exactly:
+# Section 2.5 exactly:
 #   events >= 99th pct, wind speed > 1 m/s, 15 km upwind rays,
 #   150 m discretization, CWT-style weights capped at 5,
 #   exponential kernel exp(-d/12000), 150 m grid,

@@ -80,7 +80,7 @@ for (poll in names(REF$p99)) {
 }
 
 # ----------------------------------------------------------------
-# DIAG 3: segment-level ranges feeding Figure 2 text (Section 3.3)
+# DIAG 3: segment-level ranges feeding Figure 2 text (section 3.1)
 # ----------------------------------------------------------------
 diag_section("R03-DIAG 3: 500 m segment summaries (Figure 2 text ranges)")
 segf <- file.path(BASE, "segment500_summaries_clean.RData")
@@ -98,8 +98,6 @@ if (file.exists(segf)) {
                        signif(max(segs[[cc]], na.rm = TRUE), 3)))
     }
   }
-  diag_msg("  Manuscript ranges to verify against these (Section 3.3):")
-  diag_msg("    benzene ~0-0.55 ppb; toluene up to ~1.2 ppb; H2S ~-1 to 2 ppb; HCN ~0.5-1.0 (max >=1.2) ppb")
 } else diag_msg("  [WARN] segment summaries file not found: ", segf)
 
 diag_msg("\nR03 complete. Regenerate Figure 2 with R_scripts/15_maps_for_500_m_segment.R when satisfied.")

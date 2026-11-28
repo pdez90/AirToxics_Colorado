@@ -1,6 +1,6 @@
 # ==============================================================
 # 86_wind_source_agreement.R
-# Manuscript sections 3.6 and 3.8 (and SI S6.8) compare the two wind products
+# Manuscript sections 3.5 and 3.7 (and SI S6.2 and S6.8) compare the two wind products
 # used in the study over the merged mobile record (mobile_hrrr.RData, written
 # by R06 / P04): the HRRR wind direction (winddir) and the nearest EPA station
 # wind direction (wd).

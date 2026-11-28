@@ -30,7 +30,7 @@ diag_msg("Section scripts completed in ", round(difftime(Sys.time(), t0, units =
 # DIAG 1: per-pollutant hotspot events
 # ----------------------------------------------------------------
 diag_section("R05-DIAG 1: high-concentration events per pollutant")
-# The per-pollutant event counts that drive Section 2.5.3.2 are in cent_out_*.csv, written by script 28.
+# The per-pollutant event counts that drive section 2.5 are in cent_out_*.csv, written by script 28.
 .cent <- list.files(BASE, pattern = "^cent_out_.*[.]csv$", full.names = TRUE)
 if (length(.cent)) {
   for (f in .cent) {

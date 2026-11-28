@@ -458,7 +458,7 @@ make_hour_heatmap <- function(hour_all_df) {
 # 12) PANEL D: SOURCE ATTRIBUTION
 # ----------------------------
 make_source_panel_clean <- function(ratio_all_df, master_df) {
-  # Colour = the composition class used in the manuscript text (section 3.4.2) and in
+  # Colour = the composition class used in the manuscript text (section 3.4) and in
   # 33_final_hotspot_plots.R: a group persistent for H2S or HCN is "Reduced species";
   # otherwise one persistent for trimethylbenzene is "Petroleum VOC"; otherwise
   # (benzene/toluene/xylene only) "BTEX-dominated". Size = max_n_days, the same
@@ -510,7 +510,7 @@ make_source_panel_clean <- function(ratio_all_df, master_df) {
     ggplot2::theme_bw() +
     ggplot2::labs(
       title = "Hotspot composition classes in ratio space",
-      subtitle = "Median aromatic ratios within 100 m; classes as in section 3.4.2",
+      subtitle = "Median aromatic ratios within 100 m; classes as in section 3.4",
       x = "Toluene / Benzene",
       y = "Trimethylbenzene / Benzene",
       fill = "Composition class",
