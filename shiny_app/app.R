@@ -192,12 +192,21 @@ WWTP_LL <- c(39.81000447, -104.95562510)
 HITE_AIRS <- "001-0097"
 HITE_APEN_SEARCH_URL <- "https://oitco.hylandcloud.com/CDPHERMPublicAccess/index.html"
 HITE_APEN_LATEST_URL <- "https://oitco.hylandcloud.com/cdphermpop/docpop/docpop.aspx?docid=51122967"
+# Public CDPHE permit documents served from www/, and the EPA inventory folder, so that every
+# permit figure and stack height quoted in the paper (section 3.5, SI S6.1, S6.4, S6.7) can be opened.
+HITE_TRD_URL    <- "Hite_95OPAD072_technical_review_2019.pdf"
+HITE_PERMIT_URL <- "Hite_95OPAD072_operating_permit_2019.pdf"
+NTP_PA_URL      <- "NTP_12WE2479_preliminary_analysis_2012.pdf"
+NTP_PERMIT_URL  <- "NTP_12WE2479_permit_2013.pdf"
+NTP_MOD_URL     <- "NTP_12WE2479_modification_application_2017.pdf"
+EPA_PLATFORM_URL <- "https://gaftp.epa.gov/air/emismod/2020/2020emissions/"
 HITE_POPUP <- sprintf(paste0(
   "<b>Robert W. Hite Treatment Facility</b><br>Metro Water Recovery; CDPHE AIRS ID %s<br>",
   "<a href=\"%s\" target=\"_blank\">CDPHE APEN records</a> ",
   "(search type &ldquo;CDPHERM Air Stationary Source APENs&rdquo;, AIRS ID %s)<br>",
-  "<a href=\"%s\" target=\"_blank\">APEN received 12 August 2025 (permit 25AD0306)</a>"),
-  HITE_AIRS, HITE_APEN_SEARCH_URL, HITE_AIRS, HITE_APEN_LATEST_URL)
+  "<a href=\"%s\" target=\"_blank\">APEN received 12 August 2025 (permit 25AD0306)</a><br>",
+  "<a href=\"%s\" target=\"_blank\">CDPHE technical review of operating permit 95OPAD072 (2019)</a>"),
+  HITE_AIRS, HITE_APEN_SEARCH_URL, HITE_AIRS, HITE_APEN_LATEST_URL, HITE_TRD_URL)
 
 # ---- shared overlay helper --------------------------------------
 # Context features are drawn as STARS (SVG icons) so they are visually
@@ -381,10 +390,16 @@ EMIS_CAVEAT <- local({
     tags$div(style = "margin-top:8px",
       "Structured sensitivity scenarios place the four-intercept mean anywhere
        between 420 and 2,223 metric tons/yr (SI S6.5.2). The four values are
-       single-traverse realizations, not facility emission rates, and they are not
-       comparable with permitted or reported annual emissions (SI S6.7). They are
-       best read as motivating targeted follow-up measurement nearer the fence
-       line, not as a compliance or regulatory quantification."))
+       single-traverse realizations, not facility emission rates or annual
+       emissions. As a screening comparison only, they are about 100-400 times
+       the hydrogen sulfide that the units burning the facility's digester gas
+       are permitted to emit (4.8 metric tons/yr) and about 430-1,800 times what
+       those units were listed as emitting in 2017-2018 (1.1 metric tons/yr). The
+       permit record lists no hydrogen sulfide quantity for the wastewater
+       treatment operations themselves (paper section 3.5, SI S6.7). The
+       comparison does not establish an exceedance. The values are best read as
+       motivating targeted follow-up measurement nearer the fence line, not as a
+       compliance or regulatory quantification."))
 })
 
 # ---- methane caveat -------------------------------------------------------
@@ -568,10 +583,40 @@ ui <- navbarPage(
           "<a href=\"%s\" target=\"_blank\">CDPHE's records portal</a>: choose ",
           "the search type &ldquo;CDPHERM Air Stationary Source APENs&rdquo; and ",
           "enter AIRS ID %s. The facility has filed many APENs (one per emission ",
-          "point and revision); <a href=\"%s\" target=\"_blank\">this one</a> ",
-          "was received on 12 August 2025. Click the facility star on the map for ",
-          "the same links."),
-          HITE_AIRS, HITE_APEN_SEARCH_URL, HITE_AIRS, HITE_APEN_LATEST_URL)))),
+          "point and revision); <a href=\"%s\" target=\"_blank\">this one</a>, ",
+          "received on 12 August 2025, is for a tail-gas control unit with a ",
+          "projected start-up in 2026 and lists 118.99 tons/yr of hydrogen sulfide ",
+          "before control and 2.38 tons/yr after. Click the facility star on the ",
+          "map for the same links."),
+          HITE_AIRS, HITE_APEN_SEARCH_URL, HITE_AIRS, HITE_APEN_LATEST_URL))),
+        h4("Permit records and sources"),
+        helpText(HTML(sprintf(paste0(
+          "The documents behind the permit figures in the paper (section 3.5, ",
+          "SI S6.1, S6.4 and S6.7). All quantities are in US short tons.<ul>",
+          "<li><a href=\"%s\" target=\"_blank\">CDPHE technical review of operating ",
+          "permit 95OPAD072</a> (issued 1 September 2019): hydrogen sulfide potential ",
+          "to emit of 5.3 tons/yr (page 3) and actual emissions of 1.2 tons/yr for ",
+          "2017-2018 (page 4), both for the co-located units that burn the ",
+          "facility's digester gas (permit 01OPAD212). No hydrogen sulfide quantity ",
+          "is listed for the wastewater treatment operations.</li>",
+          "<li><a href=\"%s\" target=\"_blank\">Operating permit 95OPAD072</a> ",
+          "(2019): the wastewater treatment operations are a permitted source of ",
+          "fugitive VOC (limit 11.1 tons/yr), and hydrogen sulfide from digester ",
+          "maintenance is listed as an insignificant activity.</li>",
+          "<li>Northern Treatment Plant, permit 12WE2479: ",
+          "<a href=\"%s\" target=\"_blank\">preliminary analysis (2012)</a>, ",
+          "<a href=\"%s\" target=\"_blank\">permit (2013)</a> and ",
+          "<a href=\"%s\" target=\"_blank\">modification application (2017)</a>: ",
+          "flare hydrogen sulfide of 340 lb/yr, a design concentration of 2,500 ppmv ",
+          "(8.1 tons/yr in the flared gas), 2%% uncombusted, and recent ",
+          "concentrations below 300 ppmv.</li>",
+          "<li><a href=\"%s\" target=\"_blank\">EPA 2020 emissions modeling ",
+          "platform</a>, point-source inventory: stack heights of 40 ft (12.2 m, the ",
+          "source height used in the inversion) and 49 ft for the facility's ",
+          "combustion release points, and 30 ft for the wastewater treatment ",
+          "fugitive source.</li></ul>"),
+          HITE_TRD_URL, HITE_PERMIT_URL, NTP_PA_URL, NTP_PERMIT_URL, NTP_MOD_URL,
+          EPA_PLATFORM_URL)))),
       mainPanel(width = 9,
         EMIS_CAVEAT,
         leafletOutput("p3_map", height = 640)))),

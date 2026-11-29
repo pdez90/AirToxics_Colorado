@@ -2276,7 +2276,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "892a081abfcbacaaba6dc18df64f7064"
+      "checksum": "1c8a83b42cbf153349b31478c7fd07e8"
     },
     "data/blocks.rds": {
       "checksum": "d36a73124cba42e407fcc494fc003d1b"
@@ -2301,6 +2301,21 @@
     },
     "prep_app_data.R": {
       "checksum": "60690fbca1094567ed0e3cca16038d0d"
+    },
+    "www/Hite_95OPAD072_operating_permit_2019.pdf": {
+      "checksum": "7f2e61624c489e051d082ce5b2285896"
+    },
+    "www/Hite_95OPAD072_technical_review_2019.pdf": {
+      "checksum": "9dc07507ab5bc0072a5404281f9da064"
+    },
+    "www/NTP_12WE2479_modification_application_2017.pdf": {
+      "checksum": "853062d91070a8f33bb8d8bcc8725c23"
+    },
+    "www/NTP_12WE2479_permit_2013.pdf": {
+      "checksum": "6a2da5a0e1bd33b8b1e0818b8f7f34e3"
+    },
+    "www/NTP_12WE2479_preliminary_analysis_2012.pdf": {
+      "checksum": "dcd5801aaf1a60619c2aa7be21503fd8"
     }
   },
   "users": null
