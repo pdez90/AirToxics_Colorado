@@ -2279,7 +2279,7 @@
       "checksum": "31d85bd35d75f9b410b35cab5c793b37"
     },
     "app.R": {
-      "checksum": "52847bfe208719a3f9397278fe5e475e"
+      "checksum": "16ea9c9595458495ee694157055df9ee"
     },
     "data/blocks.rds": {
       "checksum": "d36a73124cba42e407fcc494fc003d1b"
@@ -2319,6 +2319,186 @@
     },
     "www/NTP_12WE2479_preliminary_analysis_2012.pdf": {
       "checksum": "dcd5801aaf1a60619c2aa7be21503fd8"
+    },
+    "www/hotspots/group_10_local.jpg": {
+      "checksum": "6fd941b3d456cfc1f235ff1d2e676083"
+    },
+    "www/hotspots/group_10_polar.jpg": {
+      "checksum": "161a3f9487b696d6dfdf53a91d5634f3"
+    },
+    "www/hotspots/group_10_regional.jpg": {
+      "checksum": "3abd3dd8fef4b7af315ea1d6cb58247f"
+    },
+    "www/hotspots/group_10_scatter.jpg": {
+      "checksum": "a9e61adf04abe2cda07cacd207ae50d4"
+    },
+    "www/hotspots/group_11_local.jpg": {
+      "checksum": "b85755e2bf3a554e800a0e127d4d8993"
+    },
+    "www/hotspots/group_11_polar.jpg": {
+      "checksum": "e7ea35de159aa95226508b55bd8bdeb2"
+    },
+    "www/hotspots/group_11_regional.jpg": {
+      "checksum": "7ba13a47fe658440d935307a2a3c1933"
+    },
+    "www/hotspots/group_11_scatter.jpg": {
+      "checksum": "2dd500804b23d591be7a470a8cf9ff42"
+    },
+    "www/hotspots/group_12_local.jpg": {
+      "checksum": "9a03824ecaafadf15195c6d289829360"
+    },
+    "www/hotspots/group_12_polar.jpg": {
+      "checksum": "13e0c11ffd3c81dda089b72f7cdc38d1"
+    },
+    "www/hotspots/group_12_regional.jpg": {
+      "checksum": "7a25694714630a209884fb4b819e975a"
+    },
+    "www/hotspots/group_12_scatter.jpg": {
+      "checksum": "0c81fdbdf10b0e437bac396270ceb378"
+    },
+    "www/hotspots/group_13_local.jpg": {
+      "checksum": "5820721d4e374dbdee3ad8c27b5e3d48"
+    },
+    "www/hotspots/group_13_polar.jpg": {
+      "checksum": "2c3989b5596c0e0731a7f0a09814fd68"
+    },
+    "www/hotspots/group_13_regional.jpg": {
+      "checksum": "182826dfb1e5e1ef386748886eb07795"
+    },
+    "www/hotspots/group_13_scatter.jpg": {
+      "checksum": "848c7260927e39ece28320d96d0c4f8a"
+    },
+    "www/hotspots/group_22_local.jpg": {
+      "checksum": "7ec13ca475505f2f7bdadd2bda92d3c5"
+    },
+    "www/hotspots/group_22_polar.jpg": {
+      "checksum": "7e9c6b8cd38a0b166920e5ddc006ad6b"
+    },
+    "www/hotspots/group_22_regional.jpg": {
+      "checksum": "f7e8fe2b2fa9fe909afd0a5ef867a4e1"
+    },
+    "www/hotspots/group_22_scatter.jpg": {
+      "checksum": "d08c54f8b30584a77d6707ede1c87b3d"
+    },
+    "www/hotspots/group_28_local.jpg": {
+      "checksum": "5f2d9c4912a17dd95957bd3104e9d936"
+    },
+    "www/hotspots/group_28_polar.jpg": {
+      "checksum": "0413b9b4a4e40c1c00d7510b7fbc4c65"
+    },
+    "www/hotspots/group_28_regional.jpg": {
+      "checksum": "d9ecd4da8086367d7f565dedbd2e46ed"
+    },
+    "www/hotspots/group_28_scatter.jpg": {
+      "checksum": "ef3771f2fc96c3185cd432a11bad34f6"
+    },
+    "www/hotspots/group_29_local.jpg": {
+      "checksum": "c2673ab95119db7c5c4424e8599ace0f"
+    },
+    "www/hotspots/group_29_polar.jpg": {
+      "checksum": "612bdc6a80c7044078e2aa642ed9e96f"
+    },
+    "www/hotspots/group_29_regional.jpg": {
+      "checksum": "d17c80bd081778c10c08e9e654659f5b"
+    },
+    "www/hotspots/group_29_scatter.jpg": {
+      "checksum": "32172648829dfda35aa0d02cd1eabec3"
+    },
+    "www/hotspots/group_30_local.jpg": {
+      "checksum": "27a01fdcc4c68f5322ae8f775a98cc86"
+    },
+    "www/hotspots/group_30_polar.jpg": {
+      "checksum": "f18c6d2be8086fda9af100385454b8c4"
+    },
+    "www/hotspots/group_30_regional.jpg": {
+      "checksum": "914032a43b0f2f043783db26b566fd9d"
+    },
+    "www/hotspots/group_30_scatter.jpg": {
+      "checksum": "0e1fdb5ca68d00ed735eb686c88b940b"
+    },
+    "www/hotspots/group_34_local.jpg": {
+      "checksum": "b4e35e66b8ba1c34cfc07480c75c2ca5"
+    },
+    "www/hotspots/group_34_polar.jpg": {
+      "checksum": "c5f40426d70ce11164618c74082e026c"
+    },
+    "www/hotspots/group_34_regional.jpg": {
+      "checksum": "89d02f0eca78fbc0c1e1b80375e0862e"
+    },
+    "www/hotspots/group_34_scatter.jpg": {
+      "checksum": "487fa98507961495b60e9770bf4676e5"
+    },
+    "www/hotspots/group_40_local.jpg": {
+      "checksum": "a8b8ae8eaf6189c88905b1d77eea7265"
+    },
+    "www/hotspots/group_40_polar.jpg": {
+      "checksum": "68ec7c484d96374f5571542b567c49de"
+    },
+    "www/hotspots/group_40_regional.jpg": {
+      "checksum": "70029b4a39c5572231797ab5d37dd718"
+    },
+    "www/hotspots/group_40_scatter.jpg": {
+      "checksum": "ee254fc1e9aa9fdbf9ce2b65a0c623ae"
+    },
+    "www/hotspots/group_43_local.jpg": {
+      "checksum": "163b381bedb7652901c790f05d587e1b"
+    },
+    "www/hotspots/group_43_polar.jpg": {
+      "checksum": "39a2c8f25e65183716c8b8b0e23e69ed"
+    },
+    "www/hotspots/group_43_regional.jpg": {
+      "checksum": "5b41626638165f7ec6b9854170b39a33"
+    },
+    "www/hotspots/group_43_scatter.jpg": {
+      "checksum": "b207fbe4854193072f2dd836917ec750"
+    },
+    "www/hotspots/group_4_local.jpg": {
+      "checksum": "edf6be2b6a911784b950f0b1ecccc59d"
+    },
+    "www/hotspots/group_4_polar.jpg": {
+      "checksum": "e1d47c61d79b949a3e1aa0343ff28edc"
+    },
+    "www/hotspots/group_4_regional.jpg": {
+      "checksum": "0c18c3ea489f481672793d2532c6e060"
+    },
+    "www/hotspots/group_4_scatter.jpg": {
+      "checksum": "e1f15256e17e29bbfb8a784f052f0258"
+    },
+    "www/hotspots/group_60_local.jpg": {
+      "checksum": "c605eaddf184bb8a13f205ec9e52cb94"
+    },
+    "www/hotspots/group_60_polar.jpg": {
+      "checksum": "4aca59d01d1f8344b09dd03619e15e06"
+    },
+    "www/hotspots/group_60_regional.jpg": {
+      "checksum": "61d90b89985878f7de1d8bd14c6780c3"
+    },
+    "www/hotspots/group_60_scatter.jpg": {
+      "checksum": "2264ac4af006469dfc59f2a2474ad1c7"
+    },
+    "www/hotspots/group_8_local.jpg": {
+      "checksum": "b19231784e0ff64eb5de7443b7a24832"
+    },
+    "www/hotspots/group_8_polar.jpg": {
+      "checksum": "13f883437fe7c553e5a73e25a67c51cd"
+    },
+    "www/hotspots/group_8_regional.jpg": {
+      "checksum": "7ef88a59efe551f0c28cc2d8d528e2a7"
+    },
+    "www/hotspots/group_8_scatter.jpg": {
+      "checksum": "46686116766910c01d45ace5be758930"
+    },
+    "www/hotspots/group_9_local.jpg": {
+      "checksum": "b3fe1dde877fd31c6a5e15a093ecc428"
+    },
+    "www/hotspots/group_9_polar.jpg": {
+      "checksum": "851bb059692222a5f9d6d068b7ae2663"
+    },
+    "www/hotspots/group_9_regional.jpg": {
+      "checksum": "767819effcc8fa1140712830c4e0df9c"
+    },
+    "www/hotspots/group_9_scatter.jpg": {
+      "checksum": "1bab3f6a3090829d5b47ba5dc4ec7568"
     }
   },
   "users": null

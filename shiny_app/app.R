@@ -405,6 +405,98 @@ plot_group_wind <- function(o, poll, thr) {
     theme_bw(base_size = 12)
 }
 
+# Campaign 95th percentiles (the "high" threshold of the directional analysis, SI S5.2).
+THR95 <- local({
+  e <- unique(as.data.frame(events)[, c("pollutant", "thr95")])
+  stats::setNames(e$thr95, e$pollutant)
+})
+bearing_deg <- function(lat1, lon1, lat2, lon2) {
+  r <- pi / 180
+  y <- sin((lon2 - lon1) * r) * cos(lat2 * r)
+  x <- cos(lat1 * r) * sin(lat2 * r) - sin(lat1 * r) * cos(lat2 * r) * cos((lon2 - lon1) * r)
+  (atan2(y, x) / r + 360) %% 360
+}
+# Directional enrichment toward every contextual site, as defined in SI S5.2 and
+# Figures S5.4-S5.5: a reading is "high" if any pollutant exceeds its campaign
+# 95th percentile; a site is upwind when the wind direction lies within 30 degrees
+# of the bearing from the group centroid to the site; enrichment is the high
+# fraction when upwind divided by the overall high fraction. Unlike the SI
+# figures, each refueling station is listed separately.
+group_sources <- function(gid) {
+  g <- hs$groups[hs$groups$group_id == gid, ]
+  o <- hsd$obs[hsd$obs$group_id == gid & is.finite(hsd$obs$wd), ]
+  hi <- Reduce(`|`, lapply(HSD_POLLS, function(p) {
+    v <- o[[p]]; is.finite(v) & v > THR95[[p]] }))
+  base <- mean(hi)
+  k <- ctx$key
+  out <- do.call(rbind, lapply(seq_len(nrow(k)), function(i) {
+    b  <- bearing_deg(g$Latitude, g$Longitude, k$lat[i], k$lon[i])
+    al <- abs(((o$wd - b + 180) %% 360) - 180) <= 30
+    data.frame(Site = k$name[i], Type = k$type[i],
+               `Distance (km)` = round(dist_m(g$Latitude, g$Longitude, k$lat[i], k$lon[i]) / 1000, 2),
+               `Bearing (deg)` = round(b), `Readings with site upwind` = sum(al),
+               `Enrichment ratio` = if (sum(al) && base > 0) round(mean(hi[al]) / base, 1) else NA,
+               check.names = FALSE)
+  }))
+  out$Note <- ifelse(out$`Distance (km)` <= 0.1,
+                     "Inside the 100 m circle: wind direction cannot point to it",
+              ifelse(out$`Readings with site upwind` < 100, "Few readings: provisional", ""))
+  out[order(out$`Distance (km)`), ]
+}
+# Readings within 100 m in which at least one pollutant exceeded its campaign 99th
+# percentile (the hotspot event threshold, SI Table S5.1).
+group_high <- function(gid) {
+  o <- hsd$obs[hsd$obs$group_id == gid, ]
+  flag <- sapply(HSD_POLLS, function(p) { v <- o[[p]]; is.finite(v) & v > hsd$thr[[p]] })
+  if (!is.matrix(flag)) flag <- matrix(flag, nrow = 1, dimnames = list(NULL, HSD_POLLS))
+  keep <- rowSums(flag) > 0
+  if (!any(keep)) return(NULL)
+  o <- o[keep, ]; flag <- flag[keep, , drop = FALSE]
+  above <- apply(flag, 1, function(r) paste(sub_txt(HSD_POLLS[r]), collapse = ", "))
+  out <- data.frame(`Time (MST)` = o$time_mst, `Above 99th percentile` = above,
+                    check.names = FALSE)
+  for (p in HSD_POLLS) out[[paste0(sub_txt(p), " (ppb)")]] <- o[[p]]
+  out$`Wind from (deg)` <- o$wd; out$`Wind speed (m/s)` <- o$ws
+  out[order(out$`Time (MST)`), ]
+}
+WIND_SECTORS <- c("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+wind_sector <- function(wd) factor(WIND_SECTORS[(floor(((wd + 22.5) %% 360) / 45)) + 1],
+                                   levels = WIND_SECTORS)
+plot_group_pair <- function(o, px, py) {
+  o <- o[is.finite(o[[px]]) & is.finite(o[[py]]), ]
+  o$sector <- wind_sector(o$wd)
+  ggplot(o, aes(.data[[px]], .data[[py]], colour = sector)) +
+    geom_point(size = 1, alpha = 0.6) +
+    scale_colour_brewer(palette = "Dark2", name = "Wind from", na.value = "grey60", drop = FALSE) +
+    labs(x = sprintf("%s (ppb)", sub_txt(px)), y = sprintf("%s (ppb)", sub_txt(py)),
+         title = sprintf("%s vs %s within 100 m", sub_txt(py), sub_txt(px)),
+         subtitle = sprintf("%s paired readings, coloured by wind direction", format(nrow(o), big.mark = ","))) +
+    theme_bw(base_size = 12)
+}
+# Mean mixing ratio by wind direction (16 sectors) and wind speed, the binned
+# counterpart of the polar plots in SI Table S5.1. Cells with fewer than 5
+# readings are left blank.
+plot_group_polar <- function(o, poll) {
+  o <- o[is.finite(o$value) & is.finite(o$wd) & is.finite(o$ws), ]
+  o$sec <- (floor(((o$wd + 11.25) %% 360) / 22.5)) * 22.5
+  o$wsb <- cut(o$ws, c(0, 1, 2, 3, 4, 6, Inf), right = FALSE,
+               labels = c("0-1", "1-2", "2-3", "3-4", "4-6", "6+"))
+  a <- as.data.table(o)[, .(m = mean(value), n = .N), by = .(sec, wsb)][n >= 5]
+  ggplot(a, aes(sec, as.integer(wsb), fill = m)) +
+    geom_tile(width = 22.5, height = 1, colour = "white") +
+    coord_polar(start = -11.25 * pi / 180) +
+    scale_x_continuous(limits = c(-11.25, 348.75), breaks = c(0, 90, 180, 270),
+                       labels = c("N", "E", "S", "W")) +
+    scale_y_continuous(breaks = 1:6, labels = c("0-1", "1-2", "2-3", "3-4", "4-6", "6+"),
+                       limits = c(0.5, 6.5)) +
+    scale_fill_viridis_c(option = "plasma", name = sprintf("Mean %s\n(ppb)", sub_txt(poll))) +
+    labs(x = NULL, y = "Wind speed (m/s)", title = sprintf("Mean %s by wind direction and speed", sub_txt(poll)),
+         subtitle = "Within 100 m; blank where fewer than 5 readings") +
+    theme_bw(base_size = 12)
+}
+HS_IMG <- function(gid, panel) sprintf("hotspots/group_%s_%s.jpg", gid, panel)
+HS_IMG_OK <- dir.exists("www/hotspots")
+
 CTX_CHOICES <- c("Covered facilities", "Wastewater treatment", "Woodshop",
                  "Refueling stations", "TRI facilities", "Wind sites", "La Casa")
 CTX_COLS <- c("Covered facilities" = "red", "Wastewater treatment" = "green",
@@ -814,6 +906,10 @@ ui <- navbarPage(
         conditionalPanel("input.p4_grp != ''",
           selectInput("p4_dpoll", "Pollutant shown for this group",
                       stats::setNames(HSD_POLLS, sub_txt(HSD_POLLS))),
+          selectInput("p4_px", "Scatterplot: x axis",
+                      stats::setNames(HSD_POLLS, sub_txt(HSD_POLLS)), selected = "Benzene"),
+          selectInput("p4_py", "Scatterplot: y axis",
+                      stats::setNames(HSD_POLLS, sub_txt(HSD_POLLS)), selected = "Toluene"),
           if (!is.null(hsd))
             downloadButton("p4_dl", "Download this group's measurements (CSV)")),
         selectInput("p4_poll", "Per-pollutant persistent clusters",
@@ -1489,25 +1585,98 @@ server <- function(input, output, session) {
                     "(SI Table S5.1): ", group_days_txt(gid), "."),
           tags$li(sprintf("Nearest TRI facility: %s (%.2f km).",
                           ifelse(is.na(g$tri_name), "none", g$tri_name), g$tri_dist_km)),
-          tags$li("Contextual sites within 1.5 km: ",
+          tags$li("Candidate nearby sources within 1.5 km: ",
                   if (nrow(cx)) paste(sprintf("%s (%.0f m)", cx$name, cx$m), collapse = "; ")
-                  else "none."),
+                  else "none of the contextual sites."),
+          {
+            tri <- ctx$tri
+            dt <- dist_m(g$Latitude, g$Longitude, tri$lat, tri$lon)
+            w <- order(dt)[dt[order(dt)] <= 1000]
+            tags$li("TRI facilities within 1 km: ",
+                    if (length(w)) paste(sprintf("%s (%.2f km)", tri$name[w], dt[w] / 1000), collapse = "; ")
+                    else "none.")
+          },
           lapply(nt, tags$li)),
         tags$p(style = "margin:6px 0 0 0;color:#555",
-          "Nearby sites are context, not attributions. Day counts use the same ",
+          "Nearby sites are candidates, not attributions (paper section 3.4). Day counts use the same ",
           "100 m circle for every pollutant and are usually lower than group ",
           "persistence, which is measured over the full clusters.")),
       if (is.null(hsd))
         helpText("Measurement-level detail for this group is not loaded in this deployment.")
-      else tagList(
-        helpText(sprintf(paste(
-          "All readings within 100 m of the group centroid, as delivered and",
-          "delay-corrected (not background-corrected). Times are Mountain Standard",
-          "Time. Campaign 99th percentile for %s: %.2f %s."),
-          sub_txt(input$p4_dpoll), hsd$thr[[input$p4_dpoll]], unit_of(input$p4_dpoll))),
-        fluidRow(column(12, plotOutput("p4_daily", height = 260))),
-        fluidRow(column(6, plotOutput("p4_hour", height = 280)),
-                 column(6, plotOutput("p4_wind", height = 280)))))
+      else tabsetPanel(id = "p4_tabs",
+        tabPanel("Readings",
+          uiOutput("p4_thr_txt"),
+          fluidRow(column(12, plotOutput("p4_daily", height = 260))),
+          fluidRow(column(6, plotOutput("p4_hour", height = 280)),
+                   column(6, plotOutput("p4_wind", height = 280)))),
+        tabPanel("Candidate sources",
+          helpText("Directional enrichment for every contextual site, defined as in SI ",
+                   "S5.2: a reading is high if any pollutant exceeds its campaign 95th ",
+                   "percentile, a site counts as upwind when the wind blows from within ",
+                   "30 degrees of its bearing, and the ratio compares the high fraction ",
+                   "when the site is upwind with the group's overall high fraction. Values ",
+                   "above 1 mean high readings were more common with that site upwind. ",
+                   "Sites at a similar bearing get similar values, and a site far away can ",
+                   "share a bearing with a closer one, so a high ratio does not identify ",
+                   "the source. Figures S5.4-S5.5 show only the largest value over the four ",
+                   "refueling stations. Here each station is listed with its distance."),
+          DT::DTOutput("p4_src")),
+        tabPanel("High readings",
+          helpText("Every reading within 100 m in which at least one pollutant exceeded its ",
+                   "campaign 99th percentile, the threshold that defines hotspot events. ",
+                   "Times are Mountain Standard Time."),
+          DT::DTOutput("p4_high")),
+        tabPanel("Scatterplots",
+          helpText("Choose the two pollutants in the sidebar. SI Table S5.1 shows every pair ",
+                   "(Paper figures tab)."),
+          plotOutput("p4_pair", height = 420)),
+        tabPanel("Polar plot",
+          helpText("For the pollutant chosen in the sidebar. SI Table S5.1 shows the ",
+                   "smoothed polar plots for all six pollutants (Paper figures tab)."),
+          plotOutput("p4_polar", height = 460)),
+        if (HS_IMG_OK) tabPanel("Paper figures (SI Table S5.1)",
+          helpText("The four panels for this group from SI Table S5.1."),
+          fluidRow(
+            column(6, tags$h5("Local view, 100 m circle"),
+                   tags$img(src = HS_IMG(gid, "local"), style = "width:100%")),
+            column(6, tags$h5("Position among all groups"),
+                   tags$img(src = HS_IMG(gid, "regional"), style = "width:100%"))),
+          tags$h5("Pairwise scatterplots coloured by wind direction"),
+          tags$img(src = HS_IMG(gid, "scatter"), style = "width:100%;max-width:1000px"),
+          tags$h5("Polar plots (openair, nonparametric wind regression)"),
+          tags$img(src = HS_IMG(gid, "polar"), style = "width:100%;max-width:1000px"))))
+  })
+  output$p4_thr_txt <- renderUI({
+    req(!is.null(hsd))
+    helpText(sprintf(paste(
+      "All readings within 100 m of the group centroid, as delivered and",
+      "delay-corrected (not background-corrected). Times are Mountain Standard",
+      "Time. Campaign 99th percentile for %s: %.2f %s."),
+      sub_txt(input$p4_dpoll), hsd$thr[[input$p4_dpoll]], unit_of(input$p4_dpoll)))
+  })
+  output$p4_src <- DT::renderDT({
+    req(nzchar(input$p4_grp), !is.null(hsd))
+    DT::datatable(group_sources(as.integer(input$p4_grp)), rownames = FALSE,
+                  options = list(pageLength = 15, dom = "t", scrollX = TRUE))
+  })
+  output$p4_high <- DT::renderDT({
+    req(nzchar(input$p4_grp), !is.null(hsd))
+    h <- group_high(as.integer(input$p4_grp))
+    validate(need(!is.null(h), "No reading within 100 m exceeded a 99th percentile."))
+    DT::datatable(h, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE))
+  })
+  output$p4_pair <- renderPlot({
+    req(nzchar(input$p4_grp), !is.null(hsd))
+    validate(need(input$p4_px != input$p4_py, "Choose two different pollutants."))
+    o <- hsd$obs[hsd$obs$group_id == as.integer(input$p4_grp), ]
+    validate(need(sum(is.finite(o[[input$p4_px]]) & is.finite(o[[input$p4_py]])) > 0,
+                  "These two pollutants were never measured together here."))
+    plot_group_pair(o, input$p4_px, input$p4_py)
+  })
+  output$p4_polar <- renderPlot({
+    o <- p4_sel()
+    validate(need(sum(is.finite(o$value) & is.finite(o$wd)) >= 20, "Too few readings with wind data."))
+    plot_group_polar(o, input$p4_dpoll)
   })
   p4_sel <- reactive({
     req(nzchar(input$p4_grp), !is.null(hsd))
