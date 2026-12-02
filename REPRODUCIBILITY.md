@@ -69,7 +69,7 @@ alone does not write the tables and figures; `MAKE_FIGURES.R` does.
 | Tables S7.1-S7.4 | `74_health_hazard_screening.R`, `77_health_scaling_sensitivity.R` | J2, XM |
 | Tables S7.5-S7.7, Figures S7.1 / S7.2 | `78_diurnal_scaling_evidence.R` | X |
 | S7.3 cell-level screen | `73_cumulative_risk.R` | T |
-| Figure S8.1 / S8.2 | `M04_sourceprob_map.R` / `M06_methane_at_toxics_hotspots.R` | RUN_ALL, U / Q |
+| Figure S8.1 / S8.2 | `M04_sourceprob_map.R`, then `M04b_sourceprob_map_basemap.R` for the basemap version / `M06_methane_at_toxics_hotspots.R` | RUN_ALL, U / Q |
 | `_medianbasis` outputs (S4.7, S7) | scripts above with `EXPOSURE_BASIS` / `HAZARD_BASIS` = `med_of_daily_med` | XM |
 
 ## One command
@@ -151,6 +151,7 @@ These are stand-alone tools; no number or figure in the documents depends on the
 - `R_scripts/38_download_roads.R`: run once to create `all_colorado_roads.RData` (see Primary inputs).
 - `hrrr_scripts/H01-H04`: an alternative HRRR download and join (R06 uses `plume_scripts/P03-P04`); kept because `tests/test_time_convention.R` checks that H04 and P04 agree.
 - `shiny_app/prep_app_data.R`: run by hand after a pipeline run to rebuild `shiny_app/data/*.rds`.
+- `shiny_app/prep_hotspot_detail.R`: run by hand to write `shiny_app/data/hotspot_detail.rds` (readings within 100 m of each hotspot group and the Table S5.1 day counts) for the app's hotspot explorer. It also registers the file in `shiny_app/manifest.json`.
 - `tests/`: run by hand (see `tests/README.md`); `RUN_EVERYTHING.sh` runs the time-convention and P08 geometry tests in its pre-flight.
 
 ## Primary inputs (the only accepted data)

@@ -2275,8 +2275,11 @@
     }
   },
   "files": {
+    "data/hotspot_detail.rds": {
+      "checksum": "31d85bd35d75f9b410b35cab5c793b37"
+    },
     "app.R": {
-      "checksum": "1c8a83b42cbf153349b31478c7fd07e8"
+      "checksum": "52847bfe208719a3f9397278fe5e475e"
     },
     "data/blocks.rds": {
       "checksum": "d36a73124cba42e407fcc494fc003d1b"

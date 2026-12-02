@@ -62,6 +62,12 @@ haz     <- if (file.exists(file.path(DATA, "hazard.rds")))
 ch4     <- if (file.exists(file.path(DATA, "methane.rds")))
              readRDS(file.path(DATA, "methane.rds")) else NULL
 udays   <- if (!is.null(tracks)) sort(unique(tracks$day)) else NULL
+# Observations within 100 m of each hotspot group and the per-pollutant days above
+# the campaign 99th percentile within that circle (SI Table S5.1); written by
+# prep_hotspot_detail.R. The Hotspots page works without it, minus the detail plots.
+hsd     <- if (file.exists(file.path(DATA, "hotspot_detail.rds")))
+             readRDS(file.path(DATA, "hotspot_detail.rds")) else NULL
+HSD_POLLS <- c("Benzene", "Toluene", "Trimethylbenzene", "Xylene", "H2S", "HCN")
 # hazard tables for one basis; the top level of hazard.rds is the primary basis
 haz_basis <- function(b) {
   if (is.null(haz)) return(NULL)
@@ -262,6 +268,143 @@ add_context <- function(map, layers) {
   }
   map
 }
+
+# ---- Gaussian plume simulator (page 3b) ------------------------------------
+# The same physics as the WWTF inversion (P08) and the detection-limit curves
+# (46_min_detectable_rate.R): Briggs urban sigmas, ground and boundary-layer
+# reflections summed to convergence with the uniform-mixing switch at
+# sigma_z > 1.6 L, receptor height 1.5 m, no plume rise, and the site air
+# density of 33.48 mol/m3 (25 C, 830 hPa). Illustrative only.
+SIM_Z_M <- 1.5; SIM_MW_H2S <- 34.08; SIM_MOL_M3 <- 830 * 100 / (8.314462618 * 298.15)
+SIM_SEC_YR <- 365.25 * 24 * 3600
+sim_sigma_y <- function(cat, x_m) {
+  k <- c(A = .32, B = .32, C = .22, D = .16, E = .11, F = .11)[[cat]]
+  k * x_m * (1 + 0.0004 * x_m)^(-0.5)
+}
+sim_sigma_z <- function(cat, x_m) {
+  switch(cat,
+    A = , B = 0.24 * x_m * (1 + 0.001 * x_m)^(0.5),
+    C = 0.20 * x_m,
+    D = 0.14 * x_m * (1 + 0.0003 * x_m)^(-0.5),
+    E = , F = 0.08 * x_m * (1 + 0.0015 * x_m)^(-0.5))
+}
+sim_vert <- function(z, H, sz, L) {
+  v <- exp(-0.5 * ((z - H) / sz)^2) + exp(-0.5 * ((z + H) / sz)^2)
+  for (n in 1:20) v <- v + exp(-0.5 * ((z - H + 2 * n * L) / sz)^2) +
+    exp(-0.5 * ((z + H + 2 * n * L) / sz)^2) + exp(-0.5 * ((z - H - 2 * n * L) / sz)^2) +
+    exp(-0.5 * ((z + H - 2 * n * L) / sz)^2)
+  ifelse(sz > 1.6 * L, sqrt(2 * pi) * sz / L, v)
+}
+# Mixing ratio (ppb) at along-wind x_m and crosswind y_m for a source of q_tpy
+# metric tons/yr.
+sim_ppb <- function(q_tpy, x_m, y_m, u, cat, H, L) {
+  x_m <- pmax(x_m, 1)
+  sy <- sim_sigma_y(cat, x_m); sz <- sim_sigma_z(cat, x_m)
+  q_ppm_m3_s <- (q_tpy * 1000 / SIM_SEC_YR) / (SIM_MOL_M3 * 1e-6 * SIM_MW_H2S / 1000)
+  1000 * q_ppm_m3_s / (2 * pi * u * sy * sz) * exp(-0.5 * (y_m / sy)^2) *
+    sim_vert(SIM_Z_M, H, sz, L)
+}
+# Rate the inversion would infer from a reading c_ppb when it places the van at
+# distance d_m and angle phi_deg from the plume axis.
+sim_invert <- function(c_ppb, d_m, phi_deg, u, cat, H, L) {
+  ph <- phi_deg * pi / 180
+  c_ppb / sim_ppb(1, d_m * cos(ph), d_m * sin(ph), u, cat, H, L)
+}
+
+# ---- hotspot group detail --------------------------------------------------
+# Great-circle distance (m) from one point to vectors of points.
+dist_m <- function(lat1, lon1, lat2, lon2) {
+  r <- pi / 180
+  a <- sin((lat2 - lat1) * r / 2)^2 +
+       cos(lat1 * r) * cos(lat2 * r) * sin((lon2 - lon1) * r / 2)^2
+  2 * 6371008.8 * asin(pmin(1, sqrt(a)))
+}
+# Distances from a group centroid to the contextual sites, nearest first.
+group_context <- function(gid, max_km = 1.5) {
+  g <- hs$groups[hs$groups$group_id == gid, ]
+  k <- ctx$key
+  d <- dist_m(g$Latitude, g$Longitude, k$lat, k$lon)
+  o <- order(d)
+  data.frame(name = k$name[o], type = k$type[o], m = d[o])[d[o] <= max_km * 1000, ]
+}
+# Factual notes shown for a group, as stated in the paper (sections 3.4 and S5.2).
+group_notes <- function(gid) {
+  cx <- group_context(gid, max_km = 0.1)
+  notes <- character()
+  for (i in seq_len(nrow(cx))) {
+    if (cx$type[i] == "Refueling station")
+      notes <- c(notes, sprintf(paste(
+        "About %.0f m from a refueling station where the mobile laboratories",
+        "refuel, so readings here may partly reflect fuel vapors from the",
+        "laboratories' own stops."), cx$m[i]))
+    else if (cx$type[i] == "Woodshop")
+      notes <- c(notes, sprintf("About %.0f m from a woodshop.", cx$m[i]))
+    else notes <- c(notes, sprintf("About %.0f m from %s.", cx$m[i], cx$name[i]))
+  }
+  if (gid == 13)
+    notes <- c(notes, paste(
+      "447 m from CDPHE's mobile-laboratory headquarters, where the instruments",
+      "are calibrated before each deployment. Records within 300 m of",
+      "headquarters were excluded, but start-up activity there cannot be ruled",
+      "out as a contributor (SI S5.2)."))
+  if (length(cx) && nrow(cx))
+    notes <- c(notes, paste(
+      "A source this close lies inside the 100 m circle, so wind direction",
+      "cannot point to it."))
+  notes
+}
+# Per-pollutant days above the campaign 99th percentile within 100 m (Table S5.1).
+group_days_txt <- function(gid) {
+  if (is.null(hsd)) return(NA_character_)
+  d <- hsd$days[hsd$days$group_id == gid, ]
+  if (!nrow(d)) return(NA_character_)
+  v <- unlist(d[1, HSD_POLLS, with = FALSE])
+  v <- v[v > 0]
+  if (!length(v)) return("none")
+  paste(sprintf("%s %d", sub_txt(names(v)), as.integer(v)), collapse = ", ")
+}
+p4_obs <- function(gid, poll) {
+  o <- hsd$obs[hsd$obs$group_id == gid, ]
+  o$value <- o[[poll]]
+  o[is.finite(o$value), ]
+}
+plot_group_daily <- function(o, poll, thr) {
+  d <- o[, .(vmax = max(value), n = .N), by = day]
+  ggplot(d, aes(as.Date(day), vmax)) +
+    geom_hline(yintercept = thr, colour = "firebrick", linetype = "dashed") +
+    geom_point(aes(colour = vmax > thr), size = 2) +
+    scale_colour_manual(values = c(`FALSE` = "grey40", `TRUE` = "firebrick"),
+                        guide = "none") +
+    labs(x = NULL, y = sprintf("Daily maximum %s (%s)", sub_txt(poll), unit_of(poll)),
+         title = "Each sampling day within 100 m",
+         subtitle = "Red: above the campaign 99th percentile (dashed line)") +
+    theme_bw(base_size = 12)
+}
+plot_group_hour <- function(o, poll, thr) {
+  lim <- stats::quantile(o$value, c(.005, .995), na.rm = TRUE)
+  ggplot(o, aes(factor(hour), value)) +
+    geom_boxplot(outlier.size = 0.6, outlier.alpha = 0.4, fill = "grey90") +
+    geom_hline(yintercept = thr, colour = "firebrick", linetype = "dashed") +
+    coord_cartesian(ylim = range(c(lim, thr))) +
+    labs(x = "Hour of day (MST)", y = sprintf("%s (%s)", sub_txt(poll), unit_of(poll)),
+         title = "By hour of day",
+         subtitle = "Axis trimmed to the 0.5-99.5th percentiles") +
+    theme_bw(base_size = 12)
+}
+plot_group_wind <- function(o, poll, thr) {
+  o <- o[is.finite(o$wd), ]
+  ggplot(o, aes(wd, value)) +
+    geom_point(aes(colour = ws), size = 1, alpha = 0.6) +
+    geom_hline(yintercept = thr, colour = "firebrick", linetype = "dashed") +
+    scale_x_continuous(limits = c(0, 360), breaks = seq(0, 360, 90),
+                       labels = c("N", "E", "S", "W", "N")) +
+    scale_colour_viridis_c(name = "Wind speed\n(m/s)") +
+    labs(x = "Wind direction (from)", y = sprintf("%s (%s)", sub_txt(poll), unit_of(poll)),
+         title = "By wind direction",
+         subtitle = "Hourly wind from the assigned EPA station") +
+    theme_bw(base_size = 12)
+}
+
 CTX_CHOICES <- c("Covered facilities", "Wastewater treatment", "Woodshop",
                  "Refueling stations", "TRI facilities", "Wind sites", "La Casa")
 CTX_COLS <- c("Covered facilities" = "red", "Wastewater treatment" = "green",
@@ -621,12 +764,58 @@ ui <- navbarPage(
         EMIS_CAVEAT,
         leafletOutput("p3_map", height = 640)))),
 
+  tabPanel("3b. Plume simulator",
+    sidebarLayout(
+      sidebarPanel(width = 3,
+        helpText("Simulate H₂S from a point source such as the wastewater ",
+                 "treatment facility, as the van would see it, and see how the ",
+                 "inversion behaves. The model is the one used for the paper's ",
+                 "plume rates (SI S6.4)."),
+        numericInput("sim_q", "True emission rate (metric tons/yr)", 500, min = 1, max = 5000, step = 50),
+        sliderInput("sim_d", "Distance from the source (km)", 0.5, 5, 2, step = 0.25),
+        sliderInput("sim_u", "Wind speed (m/s)", 1, 8, 3.2, step = 0.2),
+        selectInput("sim_cat", "Pasquill stability class",
+                    c("A (very unstable)" = "A", "B" = "B", "C" = "C",
+                      "D (neutral)" = "D", "E" = "E", "F (stable)" = "F"), selected = "C"),
+        sliderInput("sim_h", "Source height (m)", 1, 50, 12.2, step = 0.1),
+        sliderInput("sim_l", "Mixing depth (m)", 300, 2500, 1500, step = 50),
+        sliderInput("sim_phi", "Van's true angle from the plume axis (degrees)", 0, 15, 0, step = 0.5),
+        sliderInput("sim_err", "Wind-direction error in the inversion (degrees)", -15, 15, 5, step = 0.5),
+        numericInput("sim_mdl", "Detection limit (ppb)", 5, min = 0.1, max = 20, step = 0.5),
+        fold("How the simulator works",
+          helpText("A steady Gaussian plume with Briggs urban dispersion ",
+                   "coefficients, ground and boundary-layer reflections summed to ",
+                   "convergence (uniform mixing once the vertical spread exceeds 1.6 ",
+                   "times the mixing depth), a receptor 1.5 m above ground, no plume ",
+                   "rise, and the site air density (25 °C, 830 hPa). The van ",
+                   "drives across the plume at the chosen distance. The inversion ",
+                   "takes the reading at the van's position and divides it by the ",
+                   "model's prediction there for a unit source. If the wind direction ",
+                   "it uses is wrong, it places the van at the wrong angle from the ",
+                   "plume axis and the inferred rate is biased. Real plumes meander ",
+                   "and are intermittent, so a single crossing scatters far more ",
+                   "than this steady model shows (SI S6.4)."))),
+      mainPanel(width = 9,
+        uiOutput("sim_summary"),
+        fluidRow(column(6, plotOutput("sim_transect", height = 330)),
+                 column(6, plotOutput("sim_bias", height = 330))),
+        plotOutput("sim_distance", height = 300)))),
+
   tabPanel("4. Hotspots",
     sidebarLayout(
       sidebarPanel(width = 3,
         checkboxInput("p4_groups",
                       paste(nrow(hs$groups),
                             "persistent multi-pollutant groups"), TRUE),
+        selectInput("p4_grp", "Explore one group",
+                    c("All groups (overview)" = "",
+                      stats::setNames(as.character(sort(hs$groups$group_id)),
+                                      paste("Group", sort(hs$groups$group_id))))),
+        conditionalPanel("input.p4_grp != ''",
+          selectInput("p4_dpoll", "Pollutant shown for this group",
+                      stats::setNames(HSD_POLLS, sub_txt(HSD_POLLS))),
+          if (!is.null(hsd))
+            downloadButton("p4_dl", "Download this group's measurements (CSV)")),
         selectInput("p4_poll", "Per-pollutant persistent clusters",
                     c("(none)", unique(hs$clusters$pollutant), "methane")),
         checkboxGroupInput("p4_ctx", "Context layers", CTX_CHOICES,
@@ -660,11 +849,13 @@ ui <- navbarPage(
                  "make-up, exceedance-days, nearest TRI facility, and methane ",
                  "co-elevation class.")),
       mainPanel(width = 9, leafletOutput("p4_map", height = 560),
+                uiOutput("p4_detail"),
                 h4("Group composition and nearby facilities"),
                 helpText("Composition classes (aromatics-only, reduced-species, BTEX-dominated) describe ",
                          "persistent pollutant combinations and do not identify source types. ",
                          "Nearby facilities are listed as context, not as attributions ",
-                         "(paper section 3.4)."),
+                         "(paper section 3.4). Pick a group in the sidebar to see its ",
+                         "measurements."),
                 DT::DTOutput("p4_table")))),
 
   tabPanel("5. Source association",
@@ -1238,60 +1429,225 @@ server <- function(input, output, session) {
                              pollutant, clust, n, n_days))
       }
     }
+    if (nzchar(input$p4_grp)) {
+      gid <- as.integer(input$p4_grp)
+      g <- hs$groups[hs$groups$group_id == gid, ]
+      m <- setView(m, g$Longitude, g$Latitude, zoom = 16)
+      m <- addCircles(m, lng = g$Longitude, lat = g$Latitude, radius = 100,
+                      color = "black", weight = 2, fill = FALSE,
+                      label = sprintf("Group %s: 100 m circle", gid))
+      if (!is.null(hsd)) {
+        poll <- input$p4_dpoll
+        o <- p4_obs(gid, poll)
+        if (nrow(o)) {
+          thr <- hsd$thr[[poll]]
+          # Every reading above the 99th percentile is drawn; the rest are thinned
+          # to at most 4,000 so the map stays responsive.
+          hi <- o[o$value > thr, ]; lo <- o[o$value <= thr, ]
+          if (nrow(lo) > 4000) { set.seed(1); lo <- lo[sample(nrow(lo), 4000), ] }
+          o2 <- rbind(lo, hi)
+          lim <- stats::quantile(o$value, c(.01, .99), na.rm = TRUE)
+          pal <- colorNumeric("viridis", domain = lim, na.color = "#FDE725")
+          m <- addCircleMarkers(m, data = o2, ~lon, ~lat, radius = 3,
+            stroke = TRUE, weight = ifelse(o2$value > thr, 2, 0),
+            color = "firebrick", fillColor = pal(pmin(pmax(o2$value, lim[1]), lim[2])),
+            fillOpacity = 0.85,
+            popup = sprintf("%s MST<br>%s: %.2f %s%s<br>Wind %s deg at %s m/s",
+                            o2$time_mst, sub_html(poll), o2$value, unit_of(poll),
+                            ifelse(o2$value > thr, " (above campaign 99th percentile)", ""),
+                            o2$wd, o2$ws))
+          m <- addLegend(m, "bottomright", pal = pal, values = lim,
+                         title = sprintf("%s (%s)", sub_html(poll), unit_of(poll)),
+                         opacity = 0.9)
+        }
+      }
+    }
     add_context(m, input$p4_ctx)
   })
+  output$p4_detail <- renderUI({
+    if (!nzchar(input$p4_grp)) return(NULL)
+    gid <- as.integer(input$p4_grp)
+    g <- hs$groups[hs$groups$group_id == gid, ]
+    cx <- group_context(gid)
+    nt <- group_notes(gid)
+    dd <- if (!is.null(hsd)) hsd$days[hsd$days$group_id == gid, ] else NULL
+    tagList(
+      tags$div(style = paste0("background:#F4F6F8;border-left:5px solid #2c3e50;",
+                              "padding:9px 14px;margin:12px 0;border-radius:4px;",
+                              "font-size:13px;line-height:1.55"),
+        tags$b(sprintf("Group %s", gid)),
+        tags$ul(style = "margin:6px 0 0 0;padding-left:18px",
+          tags$li("Persistent pollutants: ",
+                  sub_txt(gsub("\\+", ", ", g$pollutants))),
+          tags$li(sprintf(paste("Group persistence: %s days (the largest number of",
+                                "exceedance days among the group's clusters)."), g$max_n_days)),
+          if (!is.null(dd) && nrow(dd))
+            tags$li(sprintf("Readings within 100 m: %s on %s sampling days.",
+                            format(dd$n_rows_100m, big.mark = ","), dd$n_days_100m)),
+          if (!is.null(dd) && nrow(dd))
+            tags$li("Days above the campaign 99th percentile within 100 m ",
+                    "(SI Table S5.1): ", group_days_txt(gid), "."),
+          tags$li(sprintf("Nearest TRI facility: %s (%.2f km).",
+                          ifelse(is.na(g$tri_name), "none", g$tri_name), g$tri_dist_km)),
+          tags$li("Contextual sites within 1.5 km: ",
+                  if (nrow(cx)) paste(sprintf("%s (%.0f m)", cx$name, cx$m), collapse = "; ")
+                  else "none."),
+          lapply(nt, tags$li)),
+        tags$p(style = "margin:6px 0 0 0;color:#555",
+          "Nearby sites are context, not attributions. Day counts use the same ",
+          "100 m circle for every pollutant and are usually lower than group ",
+          "persistence, which is measured over the full clusters.")),
+      if (is.null(hsd))
+        helpText("Measurement-level detail for this group is not loaded in this deployment.")
+      else tagList(
+        helpText(sprintf(paste(
+          "All readings within 100 m of the group centroid, as delivered and",
+          "delay-corrected (not background-corrected). Times are Mountain Standard",
+          "Time. Campaign 99th percentile for %s: %.2f %s."),
+          sub_txt(input$p4_dpoll), hsd$thr[[input$p4_dpoll]], unit_of(input$p4_dpoll))),
+        fluidRow(column(12, plotOutput("p4_daily", height = 260))),
+        fluidRow(column(6, plotOutput("p4_hour", height = 280)),
+                 column(6, plotOutput("p4_wind", height = 280)))))
+  })
+  p4_sel <- reactive({
+    req(nzchar(input$p4_grp), !is.null(hsd))
+    p4_obs(as.integer(input$p4_grp), input$p4_dpoll)
+  })
+  output$p4_daily <- renderPlot({
+    o <- p4_sel(); validate(need(nrow(o) > 0, "No readings of this pollutant within 100 m."))
+    plot_group_daily(o, input$p4_dpoll, hsd$thr[[input$p4_dpoll]])
+  })
+  output$p4_hour <- renderPlot({
+    o <- p4_sel(); validate(need(nrow(o) > 0, "No readings of this pollutant within 100 m."))
+    plot_group_hour(o, input$p4_dpoll, hsd$thr[[input$p4_dpoll]])
+  })
+  output$p4_wind <- renderPlot({
+    o <- p4_sel(); validate(need(sum(is.finite(o$wd)) > 0, "No wind data for these readings."))
+    plot_group_wind(o, input$p4_dpoll, hsd$thr[[input$p4_dpoll]])
+  })
+  output$p4_dl <- downloadHandler(
+    filename = function() sprintf("hotspot_group_%s_within_100m.csv", input$p4_grp),
+    content = function(file) {
+      o <- hsd$obs[hsd$obs$group_id == as.integer(input$p4_grp), ]
+      utils::write.csv(o, file, row.names = FALSE)
+    })
   output$p4_table <- DT::renderDT({
     g <- as.data.table(hs$groups)
-    key <- ctx$key
     has_ch4 <- "ch4_class" %in% names(g)
-    near_txt <- character(nrow(g)); src <- character(nrow(g))
-    for (i in seq_len(nrow(g))) {
-      dkm <- sqrt(((key$lon - g$Longitude[i]) *
-                     cos(g$Latitude[i] * pi / 180) * 111.32)^2 +
-                  ((key$lat - g$Latitude[i]) * 110.54)^2)
-      o <- order(dkm)
-      near <- o[dkm[o] <= 1.5]
-      near_txt[i] <- if (length(near))
-        paste(sprintf("%s (%.2f km)", key$name[near], dkm[near]), collapse = "; ")
-      else sprintf("nearest: %s (%.1f km)", key$name[o[1]], dkm[o[1]])
-      p <- tolower(g$pollutants[i]); parts <- character()
-      if (any(dkm <= 0.6)) parts <- c(parts, key$name[dkm <= 0.6])
-      if (grepl("h2s|hydrogen_sulfide", p) &&
-          any(dkm[key$type == "Wastewater treatment"] <= 2))
-        parts <- c(parts, "wastewater-type (H\u2082S)")
-      if (has_ch4 && !is.na(g$ch4_class[i]) && g$ch4_class[i] == "CH4-enriched")
-        parts <- c(parts, "methane co-elevated (oil & gas-type)")
-      if (!is.na(g$tri_name[i]) && g$tri_dist_km[i] <= 0.75)
-        parts <- c(parts, sprintf("TRI: %s", g$tri_name[i]))
-      src[i] <- if (length(parts)) paste(unique(parts), collapse = "; ")
-                else "unresolved (mixed urban / traffic)"
-    }
+    near_txt <- vapply(g$group_id, function(gid) {
+      cx <- group_context(gid)
+      if (nrow(cx)) paste(sprintf("%s (%.2f km)", cx$name, cx$m / 1000), collapse = "; ")
+      else "none within 1.5 km"
+    }, character(1))
     out <- data.frame(
       Group = g$group_id,
       Pollutants = sub_txt(gsub("\\+", " + ", g$pollutants)),
       `N pollutants` = g$n_pollutants,
       `Persistence (days)` = g$max_n_days,
-      `Cluster-days, summed` = g$total_n_days,
+      `Days above p99 within 100 m` = vapply(g$group_id, group_days_txt, character(1)),
       Methane = if (has_ch4)
         ifelse(is.na(g$ch4_class), "-",
-               sprintf("%s (%.1f%% ≥ p95)", sub_txt(g$ch4_class), g$pct_ge_p95))
+               sprintf("%s (%.1f%% \u2265 p95)", sub_txt(g$ch4_class), g$pct_ge_p95))
         else "-",
       `Nearest TRI` = ifelse(is.na(g$tri_name), "-",
                              sprintf("%s (%.2f km)", g$tri_name, g$tri_dist_km)),
-      `Key facilities within 1.5 km` = near_txt,
-      `Candidate sources` = src, check.names = FALSE)
+      `Contextual sites within 1.5 km` = near_txt, check.names = FALSE)
+    if (is.null(hsd)) out$`Days above p99 within 100 m` <- NULL
     out <- out[order(-g$max_n_days, -g$total_n_days), ]
     DT::datatable(out, rownames = FALSE,
       options = list(pageLength = 20, dom = "t", scrollX = TRUE),
-      caption = paste("Composition of the persistent multi-pollutant hotspot",
-        "groups. Persistence is the day count of the group's most persistent",
-        "single-pollutant cluster (the paper's group metric); the summed column",
-        "adds the clusters' day counts and can count a day more than once.",
-        "Candidate sources are rule-based and transparent: key",
-        "facilities within 0.6 km; wastewater-type if the group includes H\u2082S",
-        "and a WWTF lies within 2 km; methane co-elevation class from the",
-        "campaign CH\u2084 data; TRI facilities within 0.75 km. Groups matching no",
-        "rule are labeled unresolved."))
+      caption = paste("The persistent multi-pollutant hotspot groups (SI Table S5.1).",
+        "Persistence is the largest number of exceedance days among the group's",
+        "clusters. Days above p99 within 100 m count, for each pollutant, the days",
+        "with a reading above its campaign 99th percentile inside a 100 m circle",
+        "around the centroid. They are descriptive and do not affect which groups",
+        "exist. Methane co-elevation is the share of methane readings within 100 m",
+        "at or above the campaign 95th percentile (about 5% campaign-wide). Contextual",
+        "sites are listed by distance as context, not as attributions. The refueling",
+        "stations are where the mobile laboratories refuel."))
+  })
+
+  # ---- page 3b: plume simulator ----
+  sim_par <- reactive({
+    req(input$sim_q > 0, input$sim_mdl > 0)
+    list(q = input$sim_q, d = input$sim_d * 1000, u = input$sim_u, cat = input$sim_cat,
+         H = input$sim_h, L = input$sim_l, phi = input$sim_phi, err = input$sim_err,
+         mdl = input$sim_mdl)
+  })
+  output$sim_summary <- renderUI({
+    p <- sim_par(); ph <- p$phi * pi / 180
+    c_van <- sim_ppb(p$q, p$d * cos(ph), p$d * sin(ph), p$u, p$cat, p$H, p$L)
+    c_axis <- sim_ppb(p$q, p$d, 0, p$u, p$cat, p$H, p$L)
+    q_hat <- sim_invert(c_van, p$d, p$phi + p$err, p$u, p$cat, p$H, p$L)
+    q_min <- p$mdl / sim_ppb(1, p$d, 0, p$u, p$cat, p$H, p$L)
+    off_m <- p$d * sin((p$phi + p$err) * pi / 180)
+    sy <- sim_sigma_y(p$cat, p$d)
+    unstable <- abs(off_m) > 2 * sy
+    tags$div(style = paste0("background:#F4F6F8;border-left:5px solid #2c3e50;",
+                            "padding:9px 14px;margin:0 0 12px 0;border-radius:4px;",
+                            "font-size:13.5px;line-height:1.6"),
+      tags$b("At this distance"),
+      tags$ul(style = "margin:4px 0 0 0;padding-left:18px",
+        tags$li(sprintf("Peak H₂S on the plume axis: %.1f ppb. At the van's position: %.1f ppb (%s the %.1f ppb detection limit).",
+                        c_axis, c_van, ifelse(c_van >= p$mdl, "above", "below"), p$mdl)),
+        tags$li(sprintf("Plume half-width (one standard deviation): %.0f m.", sy)),
+        tags$li(sprintf("Smallest detectable source for a van on the plume axis: %s metric tons/yr.",
+                        format(round(q_min), big.mark = ","))),
+        tags$li(sprintf(paste("Rate the inversion would infer with a %+.1f° wind-direction error:",
+                              "%s metric tons/yr (%s of the true %s)."),
+                        p$err, format(round(q_hat), big.mark = ","),
+                        sprintf("%.0f%%", 100 * q_hat / p$q), format(p$q, big.mark = ","))),
+        if (unstable) tags$li(style = "color:#b03a2e", sprintf(paste(
+          "With that error the inversion places the van %.0f m from the plume axis,",
+          "more than two plume half-widths, where the model predicts almost no H₂S.",
+          "The inferred rate is unstable here, which is why such cases were excluded",
+          "from the paper's sensitivity range (SI S6.5.2)."), abs(off_m)))))
+  })
+  output$sim_transect <- renderPlot({
+    p <- sim_par(); sy <- sim_sigma_y(p$cat, p$d)
+    yy <- seq(-max(4 * sy, 300), max(4 * sy, 300), length.out = 401)
+    df <- data.frame(y = yy, c = sim_ppb(p$q, p$d, yy, p$u, p$cat, p$H, p$L))
+    van_y <- p$d * sin(p$phi * pi / 180)
+    ggplot(df, aes(y, c)) +
+      geom_area(fill = "grey85") + geom_line(linewidth = 0.8) +
+      geom_hline(yintercept = p$mdl, colour = "firebrick", linetype = "dashed") +
+      geom_vline(xintercept = van_y, colour = "steelblue", linewidth = 0.8) +
+      labs(x = "Crosswind distance from the plume axis (m)", y = "H₂S (ppb)",
+           title = sprintf("Crossing the plume %.2f km downwind", p$d / 1000),
+           subtitle = "Blue: the van's position. Dashed red: detection limit") +
+      theme_bw(base_size = 12)
+  })
+  output$sim_bias <- renderPlot({
+    p <- sim_par(); ph <- p$phi * pi / 180
+    c_van <- sim_ppb(p$q, p$d * cos(ph), p$d * sin(ph), p$u, p$cat, p$H, p$L)
+    ee <- seq(-15, 15, by = 0.25)
+    r <- vapply(ee, function(e) sim_invert(c_van, p$d, p$phi + e, p$u, p$cat, p$H, p$L), 0) / p$q
+    df <- data.frame(e = ee, r = pmin(r, 50))
+    ggplot(df, aes(e, r)) +
+      geom_hline(yintercept = 1, colour = "grey40") +
+      geom_line(linewidth = 0.8) +
+      geom_vline(xintercept = p$err, colour = "steelblue", linetype = "dashed") +
+      scale_y_log10() +
+      labs(x = "Wind-direction error in the inversion (degrees)",
+           y = "Inferred / true rate (log scale)",
+           title = "How wind-direction error biases the inferred rate",
+           subtitle = "Values above 50 times the true rate are drawn at 50") +
+      theme_bw(base_size = 12)
+  })
+  output$sim_distance <- renderPlot({
+    p <- sim_par()
+    dd <- seq(250, 5000, by = 50)
+    df <- rbind(
+      data.frame(d = dd / 1000, v = sim_ppb(p$q, dd, 0, p$u, p$cat, p$H, p$L),
+                 what = "Peak H₂S on the plume axis (ppb)"),
+      data.frame(d = dd / 1000, v = p$mdl / sim_ppb(1, dd, 0, p$u, p$cat, p$H, p$L),
+                 what = "Smallest detectable source (metric tons/yr)"))
+    ggplot(df, aes(d, v)) + geom_line(linewidth = 0.8) +
+      geom_vline(xintercept = p$d / 1000, colour = "steelblue", linetype = "dashed") +
+      facet_wrap(~what, scales = "free_y") + scale_y_log10() +
+      labs(x = "Distance from the source (km)", y = NULL,
+           title = "Change with distance, for the current settings") +
+      theme_bw(base_size = 12)
   })
 
   # ---- page 5 ----
